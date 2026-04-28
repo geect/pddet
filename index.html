@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Consulta de Escolas por INEP – GEECT</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet"/>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <style>
+      :root {
+        --primary-color: #1e3a8a;
+        --secondary-color: #3b82f6;
+        --accent-color: #f59e0b;
+        --background-color: #ffffff;
+        --section-bg: #f8fafc;
+        --text-color: #1f2937;
+        --btn-color: #1e3a8a;
+        --border-color: #e5e7eb;
+      }
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      body {
+        font-family: "Poppins", sans-serif;
+        background: #f8fafc;
+        color: var(--text-color);
+        display: flex;
+        flex-direction: column;
+        min-height: 100vh;
+      }
+
+      /* BANNER */
+      .banner-container {
+        width: 100%;
+        text-align: center;
+        background: var(--background-color);
+        padding: 30px 0;
+        box-shadow: 0 4px 6px -1px rgba(0,0,0,.1), 0 2px 4px -1px rgba(0,0,0,.06);
+      }
+      .banner-img {
+        max-width: 100%;
+        height: auto;
+        max-height: 180px;
+        object-fit: contain;
+        border-radius: 8px;
+      }
+
+      /* FORMULÁRIO */
+      .search-section {
+        padding: 60px 15px 40px;
+        text-align: center;
+        background: var(--section-bg);
+      }
+      .section-wrapper h2 {
+        font-size: 24px;
+        font-weight: 700;
+        color: var(--primary-color);
+        margin-bottom: 8px;
+      }
+      .section-wrapper p {
+        margin-top: 8px;
+        color: #64748b;
+        font-size: 15px;
+        line-height: 1.6;
+      }
+      .accent-bar {
+        width: 80px; height: 4px;
+        background: var(--accent-color);
+        margin: 24px auto 0;
+        border-radius: 9999px;
+      }
+      .search-container {
+        max-width: 420px;
+        margin: 32px auto;
+        display: flex;
+        gap: 12px;
+        justify-content: center;
+        background: var(--background-color);
+        padding: 20px;
+        border-radius: 16px;
+        box-shadow: 0 10px 15px -3px rgba(0,0,0,.1), 0 4px 6px -2px rgba(0,0,0,.05);
+      }
+      #inep_input { flex: 1; font-size: 14px; }
+      .form-control {
+        border: 2px solid var(--border-color);
+        border-radius: 12px;
+        padding: 10px 14px;
+        font-weight: 500;
+        transition: all .3s ease;
+        background: #fff;
+      }
+      .form-control:focus {
+        border-color: var(--primary-color);
+        box-shadow: 0 0 0 3px rgba(30,58,138,.1);
+        outline: none;
+      }
+      .btn-custom {
+        background: var(--btn-color);
+        color: #fff;
+        font-weight: 600;
+        border: none;
+        border-radius: 12px;
+        padding: 10px 20px;
+        min-width: 110px;
+        font-size: 14px;
+        box-shadow: 0 2px 4px rgba(30,58,138,.2);
+        transition: all .3s ease;
+        white-space: nowrap;
+      }
+      .btn-custom:hover {
+        background: #162d70;
+        transform: translateY(-1px);
+        box-shadow: 0 3px 8px rgba(30,58,138,.3);
+      }
+
+      /* LOADER */
+      #loader {
+        width: 3rem; height: 3rem;
+        border-width: .25em;
+        color: var(--secondary-color);
+      }
+
+      /* RESULTADOS */
+      #results-container { padding: 0 15px 40px; }
+
+      .result-wrapper {
+        max-width: 1200px;
+        margin: 0 auto 32px;
+        background: var(--background-color);
+        border-radius: 16px;
+        overflow: hidden;
+        box-shadow: 0 20px 25px -5px rgba(0,0,0,.1), 0 10px 10px -5px rgba(0,0,0,.04);
+        border: 1px solid var(--border-color);
+      }
+
+      /* CABEÇALHO DO CARD */
+      .school-header {
+        background: var(--primary-color);
+        color: #fff;
+        padding: 18px 24px;
+        display: flex;
+        align-items: flex-start;
+        gap: 14px;
+      }
+      .school-header i { font-size: 1.4rem; margin-top: 2px; flex-shrink: 0; }
+      .school-header-info h3 { font-size: 1rem; font-weight: 700; margin-bottom: 4px; }
+      .school-header-info span {
+        font-size: 0.78rem;
+        background: rgba(255,255,255,.15);
+        padding: 2px 10px;
+        border-radius: 20px;
+        display: inline-block;
+      }
+
+      /* SUMÁRIO DA ESCOLA */
+      .school-summary {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+        gap: 0;
+        border-bottom: 2px solid var(--border-color);
+      }
+      .summary-item {
+        padding: 14px 20px;
+        border-right: 1px solid var(--border-color);
+        text-align: center;
+      }
+      .summary-item:last-child { border-right: none; }
+      .summary-item .label {
+        font-size: 0.68rem;
+        text-transform: uppercase;
+        letter-spacing: .5px;
+        color: #94a3b8;
+        font-weight: 600;
+        margin-bottom: 4px;
+      }
+      .summary-item .value {
+        font-size: 0.9rem;
+        font-weight: 700;
+        color: var(--primary-color);
+      }
+
+      /* TABELA DE CURSOS */
+      .courses-title {
+        padding: 14px 20px 0;
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: .5px;
+        color: #64748b;
+        font-weight: 700;
+        border-top: 1px solid var(--border-color);
+      }
+      .certificate-table {
+        width: 100%;
+        border-collapse: collapse;
+        background: var(--background-color);
+      }
+      .certificate-table thead { background: #f8fafc; }
+      .certificate-table th {
+        padding: 12px 16px;
+        font-weight: 600;
+        color: var(--primary-color);
+        text-align: center;
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: .5px;
+        border-bottom: 2px solid var(--border-color);
+      }
+      .certificate-table td {
+        padding: 13px 16px;
+        border-top: 1px solid #f1f5f9;
+        font-size: 0.85rem;
+        line-height: 1.5;
+        text-align: center;
+        vertical-align: middle;
+      }
+      .certificate-table tbody tr:hover { background: #f8fafc; }
+
+      /* BADGES DE STATUS */
+      .badge-status {
+        display: inline-block;
+        padding: 4px 10px;
+        border-radius: 20px;
+        font-size: 0.72rem;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      .badge-aprovado  { background: #dcfce7; color: #166534; }
+      .badge-pendente  { background: #fef9c3; color: #854d0e; }
+      .badge-reprovado { background: #fee2e2; color: #991b1b; }
+      .badge-pago      { background: #dcfce7; color: #166534; }
+      .badge-default   { background: #e2e8f0; color: #475569; }
+
+      /* TOTALIZADOR */
+      .total-bar {
+        padding: 14px 20px;
+        background: #f8fafc;
+        border-top: 2px solid var(--border-color);
+        display: flex;
+        justify-content: flex-end;
+        gap: 32px;
+        flex-wrap: wrap;
+        font-size: 0.85rem;
+      }
+      .total-bar .total-item { display: flex; align-items: center; gap: 8px; }
+      .total-bar .total-item strong { color: var(--primary-color); font-size: 1rem; }
+
+      /* RODAPÉ */
+      .footer {
+        margin-top: auto;
+        background: var(--primary-color);
+        color: #fff;
+        padding: 32px 0;
+        font-size: 10px;
+        text-align: center;
+        line-height: 1.8;
+        border-top: 1px solid #e5e7eb;
+      }
+      .footer a { color: var(--accent-color); text-decoration: none; font-weight: 500; }
+      .footer a:hover { color: #fbbf24; text-decoration: underline; }
+
+      /* RESPONSIVO */
+      @media (max-width: 768px) {
+        .search-container { flex-direction: column; margin: 24px 16px; }
+        #inep_input { width: 100%; }
+        .banner-img { max-height: 120px; }
+        .section-wrapper h2 { font-size: 18px; }
+        .search-section { padding: 36px 15px 28px; }
+        .result-wrapper { margin: 0 10px 20px; }
+        .certificate-table th,
+        .certificate-table td { padding: 10px 10px; font-size: 0.75rem; }
+        .school-summary { grid-template-columns: repeat(2, 1fr); }
+        .summary-item { border-right: none; border-bottom: 1px solid var(--border-color); }
+        .total-bar { justify-content: center; }
+      }
+    </style>
+  </head>
+
+  <body>
+
+    <!-- BANNER -->
+    <div class="banner-container">
+      <img src="https://i.postimg.cc/KcsrXZPJ/GEEP-SEE-GOV.png" alt="Banner GEECT" class="banner-img"/>
+    </div>
+
+    <!-- FORMULÁRIO -->
+    <section class="search-section">
+      <div class="section-wrapper">
+        <h2>CONSULTA DE ESCOLA POR INEP</h2>
+        <p>Digite o código INEP da escola para visualizar os cursos, matrículas e status dos lotes</p>
+        <p style="font-size:0.7rem;">Caso haja divergência nas informações, entre em contato pelo e-mail geect@see.pb.gov.br</p>
+        <div class="accent-bar"></div>
+      </div>
+
+      <div class="search-container">
+        <input
+          type="text" id="inep_input"
+          class="form-control"
+          placeholder="Código INEP (ex: 25001234)"
+          maxlength="8"
+          oninput="this.value=this.value.replace(/\D/g,'')"
+        />
+        <button class="btn btn-custom" onclick="buscarPorInep()">
+          <i class="fas fa-search"></i> Buscar
+        </button>
+      </div>
+
+      <div id="loader-container" class="text-center mb-4">
+        <div id="loader" class="spinner-border d-none" role="status"></div>
+      </div>
+    </section>
+
+    <!-- RESULTADOS -->
+    <div id="results-container"></div>
+
+    <!-- RODAPÉ -->
+    <footer class="footer">
+      Governo do Estado da Paraíba<br/>
+      Secretaria de Estado da Educação – SEE<br/>
+      Gerência Executiva de Educação das Escolas Cidadãs Técnicas – GEECT<br/>
+      Coordenação Geral do ParaíbaTEC e PRONATEC-PB<br/>
+      Av. João da Mata, s/n – Bloco I – 5º Andar, Jaguaribe – João Pessoa/PB CEP 58015-900<br/>
+      E-mail: geect@see.pb.gov.br &nbsp;|&nbsp; Telefone: (83) 99144-1013<br/>
+      <a href="http://paraiba.pb.gov.br/diretas/secretaria-da-educacao">
+        paraiba.pb.gov.br/diretas/secretaria-da-educacao
+      </a>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+      // ⚠️ Substitua pela URL da sua Web App do Google Apps Script
+      const API_URL = 'https://script.google.com/macros/s/AKfycbyahCfWc7bYU_aGZBb_lt9mXdvvix305hNKgCAgv3dNlyDwgQ5x3IkOafjbl0CPizY0/exec';
+
+      /* ── Alertas ── */
+      const showAlert = msg => Swal.fire({ icon:'warning', title:'Atenção', text:msg, confirmButtonColor:'#1e3a8a' });
+      const showError = msg => Swal.fire({ icon:'error', title:'Erro', text:msg, timer:4000, confirmButtonColor:'#1e3a8a' });
+
+      /* ── Badge de status ── */
+      function badgeStatus(texto) {
+        if (!texto) return '<span class="badge-status badge-default">–</span>';
+        const t = texto.toString().toLowerCase();
+        let cls = 'badge-default';
+        if (t.includes('aprovado'))  cls = 'badge-aprovado';
+        else if (t.includes('pago')) cls = 'badge-pago';
+        else if (t.includes('pendente') || t.includes('aguard')) cls = 'badge-pendente';
+        else if (t.includes('reprov') || t.includes('cancel'))   cls = 'badge-reprovado';
+        return `<span class="badge-status ${cls}">${texto}</span>`;
+      }
+
+      /* ── Formatar moeda ── */
+      function formatBRL(value) {
+        const n = parseFloat(String(value).replace(',', '.'));
+        if (isNaN(n)) return value || '–';
+        return n.toLocaleString('pt-BR', { style:'currency', currency:'BRL' });
+      }
+
+      /* ── Montar HTML do card ── */
+      function buildCard(registros) {
+        const r0 = registros[0];
+        const escola   = r0['ESCOLA']  || '–';
+        const cidade   = r0['CIDADE']  || '–';
+        const gre      = r0['GRE']     || '–';
+        const inep     = r0['INEP']    || '–';
+        const cnpj     = r0['CNPJ DO CONSELHO'] || '–';
+        const agencia  = r0['AGÊNCIA'] || '–';
+        const conta    = r0['CONTA CORRENTE']   || '–';
+
+        const totalMatriculas = registros.reduce((acc, r) => acc + (parseInt(r['MATRÍCULAS']) || 0), 0);
+        const totalValor      = registros.reduce((acc, r) => acc + (parseFloat(String(r['VALOR POR CURSO']).replace(',','.')) || 0), 0);
+
+        /* Linhas da tabela */
+        const rows = registros.map(r => `
+          <tr>
+            <td>${r['EIXO']  || '–'}</td>
+            <td>${r['CURSO'] || '–'}</td>
+            <td>${r['MATRÍCULAS'] || '–'}</td>
+            <td>${formatBRL(r['VALOR DO EIXO'])}</td>
+            <td>${formatBRL(r['VALOR POR CURSO'])}</td>
+            <td>${r['LOTE'] || '–'}</td>
+            <td>${badgeStatus(r['STATUS DE AVALIAÇÃO DO PLANO DE TRABALHO'])}</td>
+            <td>${badgeStatus(r['STATUS DO LOTE DE PAGAMENTO'])}</td>
+          </tr>
+        `).join('');
+
+        return `
+          <div class="result-wrapper">
+
+            <!-- Cabeçalho azul -->
+            <div class="school-header">
+              <i class="fas fa-school"></i>
+              <div class="school-header-info">
+                <h3>${escola}</h3>
+                <span><i class="fas fa-map-marker-alt" style="margin-right:4px"></i>${cidade} &nbsp;|&nbsp; ${gre}</span>
+              </div>
+            </div>
+
+            <!-- Sumário -->
+            <div class="school-summary">
+              <div class="summary-item">
+                <div class="label">INEP</div>
+                <div class="value">${inep}</div>
+              </div>
+              <div class="summary-item">
+                <div class="label">CNPJ do Conselho</div>
+                <div class="value" style="font-size:.8rem">${cnpj}</div>
+              </div>
+              <div class="summary-item">
+                <div class="label">Agência</div>
+                <div class="value">${agencia}</div>
+              </div>
+              <div class="summary-item">
+                <div class="label">Conta Corrente</div>
+                <div class="value">${conta}</div>
+              </div>
+              <div class="summary-item">
+                <div class="label">Total de Matrículas</div>
+                <div class="value">${totalMatriculas}</div>
+              </div>
+              <div class="summary-item">
+                <div class="label">Banco</div>
+                <div class="value" style="font-size:.8rem">BANCO DO BRASIL</div>
+              </div>
+            </div>
+
+            <!-- Tabela de cursos -->
+            <p class="courses-title"><i class="fas fa-list" style="margin-right:6px"></i>Cursos vinculados</p>
+            <div style="overflow-x:auto">
+              <table class="certificate-table">
+                <thead>
+                  <tr>
+                    <th>Eixo</th>
+                    <th>Curso</th>
+                    <th>Matrículas</th>
+                    <th>Valor do Eixo</th>
+                    <th>Valor por Curso</th>
+                    <th>Lote</th>
+                    <th>Status do Plano</th>
+                    <th>Status do Pagamento</th>
+                  </tr>
+                </thead>
+                <tbody>${rows}</tbody>
+              </table>
+            </div>
+
+            <!-- Totalizador -->
+            <div class="total-bar">
+              <div class="total-item">
+                <span>Cursos encontrados:</span>
+                <strong>${registros.length}</strong>
+              </div>
+              <div class="total-item">
+                <span>Total de matrículas:</span>
+                <strong>${totalMatriculas}</strong>
+              </div>
+              <div class="total-item">
+                <span>Valor total:</span>
+                <strong>${formatBRL(totalValor)}</strong>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      /* ── Busca principal ── */
+      async function buscarPorInep() {
+        const inepVal = document.getElementById('inep_input').value.trim();
+        const loader  = document.getElementById('loader');
+        const container = document.getElementById('results-container');
+
+        if (!inepVal) { showAlert('Digite um código INEP para realizar a busca.'); return; }
+        if (inepVal.length < 6) { showAlert('Código INEP inválido. Deve ter pelo menos 6 dígitos.'); return; }
+
+        loader.classList.remove('d-none');
+        container.innerHTML = '';
+
+        try {
+          const res = await fetch(`${API_URL}?inep=${encodeURIComponent(inepVal)}`);
+
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+          const json = await res.json();
+          loader.classList.add('d-none');
+
+          /* A API retorna { error } ou { inep, total, registros } */
+          if (json.error) {
+            showError(json.error);
+            return;
+          }
+
+          if (!json.registros || json.registros.length === 0) {
+            showError('Nenhum registro encontrado para o INEP informado.');
+            return;
+          }
+
+          container.innerHTML = buildCard(json.registros);
+
+        } catch (err) {
+          console.error(err);
+          loader.classList.add('d-none');
+          showError('Erro de conexão. Verifique a URL da API e tente novamente.');
+        }
+      }
+
+      /* Enter dispara busca */
+      document.getElementById('inep_input')
+        .addEventListener('keypress', e => { if (e.key === 'Enter') buscarPorInep(); });
+    </script>
+  </body>
+</html>
